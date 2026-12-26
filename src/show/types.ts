@@ -67,7 +67,9 @@ export type PhoneScreen =
   | { kind: 'choice'; id: string; prompt: string; note?: string; options: Option[]; msLeft: number; picked: string | null }
   | { kind: 'draw'; id: string; prompt: string; msLeft: number; sent: boolean }
   | { kind: 'photo'; id: string; prompt: string; msLeft: number; sent: boolean }
-  | { kind: 'motion'; id: string; mode: 'dance' | 'freeze' | 'shake' | 'head'; text: string; msLeft: number }
+  | { kind: 'motion'; id: string; mode: 'dance' | 'freeze' | 'shake'; text: string; msLeft: number }
+  /** Tap the button until it is full. The phone counts and answers `full` once. */
+  | { kind: 'tap'; id: string; text: string; taps: number; msLeft: number }
 
 export type PhoneInput =
   | { kind: 'choice'; id: string; option: string }
@@ -75,7 +77,7 @@ export type PhoneInput =
   | { kind: 'motion'; id: string; energy: number; faceDown: boolean }
 
 export type TvView =
-  | { kind: 'intro'; title: string; rules: string[]; drinks: string; index: number; of: number; ready: Pid[] }
+  | { kind: 'intro'; title: string; rules: string[]; drinks?: string; index: number; of: number; ready: Pid[] }
   | {
       kind: 'question'
       title: string
@@ -83,8 +85,6 @@ export type TvView =
       options: { id: string; label: string; count?: number; correct?: boolean }[]
       msLeft: number
       answered: Pid[]
-      /** A line under the options while the phones answer. */
-      hint?: string
       /** `silent`: in a phone check, the players whose phone sent nothing. */
       reveal?: { drinks: Pid[]; note?: string; picture?: string; silent?: Pid[] }
       /** A furniture item whose photo goes with the question. */

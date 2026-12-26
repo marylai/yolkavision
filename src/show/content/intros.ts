@@ -7,63 +7,55 @@ import type { StepId } from '../types'
 export interface Intro {
   title: string
   rules: string[]
-  drinks: string
+  /** Only for games where somebody drinks. */
+  drinks?: string
 }
 
 export const INTROS: Partial<Record<StepId, Intro>> = {
   tradition: {
     title: 'Whose Tradition?',
-    rules: [
-      'You see a New Year custom. Tap the country it comes from.',
-      'This is the warmup: 10 questions, no points. We check that every phone works.',
-    ],
-    drinks: 'Nobody drinks.',
+    rules: ['Which country does this New Year custom come from?', 'Warmup: no points.'],
   },
   majority: {
     title: 'Majority Rules',
-    rules: ['Two answers. Tap the one you prefer.', 'You are with the majority: 1 point. 8 questions, 15 seconds each.'],
-    drinks: 'The minority drinks, and so does anyone who does not answer. A tie: everyone drinks.',
+    rules: ['Tap the answer you prefer.', 'With the majority: 1 point.'],
+    drinks: 'The minority drinks. A tie: everyone drinks.',
   },
   selfies: {
     title: 'Selfie Orders',
     rules: [
-      'The TV gives an order. Take a selfie that fits, in 30 seconds.',
-      'Then vote for the best one. Each vote is 1 point. 3 orders.',
-      'From now on, watch out for SNOWSTORM! Put the phone flat on your head, screen down. The slowest drinks.',
+      'Take the selfie the TV orders. 30 seconds.',
+      'Vote for the best one. Each vote: 1 point.',
+      'From now on, when you see SNOWSTORM!, tap your phone until the button is full. The slowest drinks.',
     ],
-    drinks: 'Nobody drinks for a bad selfie.',
   },
   barbook: {
     title: 'Gay Bar or Christian Book?',
-    rules: ['You see a name. Is it a gay bar or a Christian book?', '20 names, 10 seconds each. Right: 1 point.'],
+    rules: ['You see a name. Which one is it?', 'Right: 1 point.'],
     drinks: 'Wrong or silent: drink.',
   },
   shake: {
     title: 'Champagne Shake',
-    rules: ['Shake your phone to build pressure in your bottle. You have 20 seconds.', 'The three fastest get 3, 2 and 1 points. Hold your phone tight!'],
-    drinks: 'Nobody drinks.',
+    rules: ['Shake your phone to pop the bottle. Hold it tight!', 'The three fastest get 3, 2 and 1 points.'],
   },
   furniture: {
     title: 'Meet the Furniture',
-    rules: ['Every piece of furniture here has a human name. Guess it.', '18 pieces, 15 seconds each. Right: 1 point.'],
-    drinks: 'Nobody drinks.',
+    rules: ['Guess the name of the furniture.', 'Right: 1 point.'],
   },
   charades: {
     title: 'Reverse Charades',
     rules: [
-      'One player acts without knowing what. The partner sees the activity and says how to move, but not what it is.',
-      'The actor has 30 seconds to guess. The others keep quiet, then get 10 seconds to shout.',
-      'The actor is right: 1 point each. Only the audience is right: 1 point for the partner. Close enough counts.',
+      'Your partner tells you how to move. Guess what you are doing. 30 seconds.',
+      'Audience: stay quiet, then you get 10 seconds to shout.',
+      'Actor right: 1 point each. Only the audience right: 1 point for the partner.',
     ],
-    drinks: 'Nobody drinks. 3 rounds, a new partner each time.',
   },
   memory: {
     title: 'Draw by Memory',
     rules: [
-      'Take a pen and an A4 sheet. Put your name on it and fold it into eight squares.',
+      'Fold an A4 sheet into eight squares. Write your name on it.',
       'Draw eight characters from memory, 45 seconds each.',
-      'Then hold up your drawings and vote for the best. Each vote is 1 point.',
+      'Vote for the best drawings. Each vote: 1 point.',
     ],
-    drinks: 'Nobody drinks.',
   },
 }

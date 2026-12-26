@@ -64,10 +64,10 @@ describe('a whole show', () => {
     expect(visited).toContain('charades')
   })
 
-  it('skips the motion steps without motion and the furniture round without photos, and still finishes', () => {
+  it('skips Champagne Shake without motion and the furniture round without photos, and still finishes', () => {
     const { state, visited } = play({ players: 4, motion: false, photos: [] })
     expect(state.phase).toBe('done')
-    expect(visited).toEqual(['tradition', 'majority', 'selfies', 'barbook', 'charades', 'memory', 'ceremony'])
+    expect(visited).toEqual(['tradition', 'majority', 'selfies', 'snowstorm', 'barbook', 'snowstorm', 'charades', 'snowstorm', 'memory', 'ceremony'])
   })
 
   it('keeps scores whole, non-negative and consistent with the delegation totals', () => {

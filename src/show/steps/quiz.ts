@@ -36,7 +36,7 @@ export interface QuizConfig {
   answerMs: number
   revealMs: number
   /** The first question waits this long for every phone, also for one that lost its connection. */
-  phoneCheck?: { answerMs: number; hint: string }
+  phoneCheck?: { answerMs: number }
   build(ctx: Ctx): QuizRound[]
   judge(round: QuizRound, answers: Record<Pid, string>, players: Player[]): Verdict
 }
@@ -113,7 +113,6 @@ export function makeQuiz(cfg: QuizConfig): StepModule<QuizState> {
         ),
         msLeft: msLeft(s, ctx),
         answered: Object.keys(s.answers),
-        ...(cfg.phoneCheck && !revealed ? { hint: cfg.phoneCheck.hint } : {}),
         ...(revealed
           ? {
               reveal: {

@@ -65,12 +65,12 @@ describe('selfies', () => {
     expect(d.s.photos.p1).toBe('photo-1')
   })
 
-  it('runs 3 orders and ends on the clock with no input', () => {
+  it('asks every order in the written sequence and ends on the clock with no input', () => {
     const d = new Driver(selfies, cast(4))
-    expect(d.s.orders).toHaveLength(3)
-    d.run(3 * 30000)
+    expect(d.s.orders).toEqual(SELFIE_ORDERS)
+    d.run(4 * 30000)
     expect(d.done).toBe(true)
-    expect(SELFIE_ORDERS.length).toBeGreaterThanOrEqual(15)
+    expect(SELFIE_ORDERS).toHaveLength(4)
   })
 })
 

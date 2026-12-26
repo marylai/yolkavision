@@ -258,8 +258,8 @@ function run(app: HTMLElement): void {
     else if (e.code === 'KeyS' && testing) actions.skipGame()
   })
 
-  // Development: ?bots=N adds fake players who answer on their own.
-  const wanted = Math.min(8, Number(new URLSearchParams(location.search).get('bots')) || 0)
+  // Testing: ?bots=N adds fake players who answer on their own, ?test adds four.
+  const wanted = Math.min(8, query.has('bots') ? Number(query.get('bots')) || 0 : query.has('test') ? 4 : 0)
   for (let i = 1; i <= wanted; i++) {
     const pid = `bot${i}`
     bots.add(pid)

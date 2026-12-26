@@ -7,7 +7,7 @@ import { NO_MOTION } from './freeze'
 // Champagne Shake: delegations shake their phones to build pressure in
 // their bottle. First cork out wins. A dry round.
 
-const SHAKE_MS = 20000
+const SHAKE_MS = 30000
 const RESULT_MS = 6000
 const PLACE_POINTS = [3, 2, 1]
 

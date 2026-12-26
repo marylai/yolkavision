@@ -156,7 +156,7 @@ describe('shake', () => {
     const d = new Driver(shake, players)
     d.motion('p5', 300)
     d.motion('p1', 100)
-    d.run(20000)
+    d.run(30000)
     expect(d.s.ranking).toEqual(['d3', 'd1', 'd2'])
     expect(d.points()).toEqual({ p5: 3, p6: 3, p1: 2, p2: 2, p3: 1, p4: 1 })
   })
@@ -170,39 +170,23 @@ describe('shake', () => {
 })
 
 describe('snowstorm', () => {
-  it('needs one second of consecutive face-down samples', () => {
-    const d = new Driver(snowstorm, cast(2))
-    d.motion('p1', 0, true)
-    d.advance(500)
-    d.motion('p1', 0, false) // slipped off
-    d.advance(250)
-    d.motion('p1', 0, true)
-    d.advance(750)
-    d.motion('p1', 0, true)
-    expect(d.s.safe).toEqual([])
-    d.advance(250)
-    d.motion('p1', 0, true)
-    expect(d.s.safe).toEqual(['p1'])
-  })
+  const full = (d: Driver<any>, pid: string) => d.input(pid, { kind: 'choice', id: `snow:${d.s.t0}`, option: 'full' })
 
-  function hold(d: Driver<any>, pid: string) {
-    d.motion(pid, 0, true)
-    d.advance(1000)
-    d.motion(pid, 0, true)
-  }
-
-  it('when everyone makes it, the last one drinks', () => {
+  it('when everyone fills the button, the last one drinks', () => {
     const d = new Driver(snowstorm, cast(3))
-    hold(d, 'p2')
-    hold(d, 'p3')
-    hold(d, 'p1')
+    expect(d.screen('p1')).toMatchObject({ kind: 'tap', taps: 12 })
+    full(d, 'p2')
+    full(d, 'p2') // the phone repeats itself until the TV answers
+    expect(d.screen('p2')).toMatchObject({ kind: 'wait', text: 'Safe!' })
+    full(d, 'p3')
+    full(d, 'p1')
     expect(d.s.stage).toBe('verdict')
     expect((d.tv() as Snow).drinks).toEqual(['p1'])
   })
 
   it('everyone who did not make it drinks', () => {
     const d = new Driver(snowstorm, cast(3))
-    hold(d, 'p2')
+    full(d, 'p2')
     expect((d.tv() as Snow).drinks).toBeNull()
     d.run(10000)
     expect((d.tv() as Snow).drinks).toEqual(['p1', 'p3'])
@@ -211,10 +195,15 @@ describe('snowstorm', () => {
     expect(d.points()).toEqual({})
   })
 
+  it('players without motion sensors play too', () => {
+    const d = new Driver(snowstorm, cast(3).map((p) => ({ ...p, motion: false })))
+    expect(d.s.eligible).toEqual(['p1', 'p2', 'p3'])
+  })
+
   it('each snowstorm has its own input id', () => {
     const d = new Driver(snowstorm, cast(2))
-    d.input('p1', { kind: 'motion', id: 'snow:999', energy: 0, faceDown: true })
-    expect(d.s.holdSince).toEqual({})
+    d.input('p1', { kind: 'choice', id: 'snow:999', option: 'full' })
+    expect(d.s.safe).toEqual([])
   })
 })
 

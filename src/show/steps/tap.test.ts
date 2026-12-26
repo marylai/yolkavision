@@ -78,10 +78,11 @@ describe('majority', () => {
     expect(view.answered).toEqual(['p1'])
   })
 
-  it('runs 8 questions, then is done, ending every stage on time with no input', () => {
+  it('asks all 10 questions in the locked order, then is done, ending every stage on time with no input', () => {
     const d = new Driver(majority, cast(4))
-    expect(d.s.rounds).toHaveLength(8)
-    d.run(8 * (15000 + 6000) - 250)
+    expect(d.s.rounds).toHaveLength(10)
+    expect(d.s.rounds.map((r) => r.options.map((o) => o.label))).toEqual(MAJORITY.map((q) => [q.a, q.b]))
+    d.run(10 * (15000 + 6000) - 250)
     expect(d.done).toBe(false)
     d.run(250)
     expect(d.done).toBe(true)
@@ -296,7 +297,7 @@ describe('court', () => {
 
 describe('content', () => {
   it('has enough items with unique ids', () => {
-    expect(MAJORITY.length).toBeGreaterThanOrEqual(30)
+    expect(MAJORITY).toHaveLength(10)
     expect(COURT.length).toBeGreaterThanOrEqual(24)
     expect(TRADITIONS).toHaveLength(10)
     for (const bank of [MAJORITY, COURT, TRADITIONS]) {

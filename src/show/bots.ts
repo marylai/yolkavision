@@ -15,9 +15,10 @@ export function botInput(screen: PhoneScreen, pid: Pid, rng: Rng): PhoneInput | 
     case 'draw':
     case 'photo':
       return screen.sent ? null : { kind: 'media', id: screen.id, media: `bot:${pid}` }
+    case 'tap':
+      return rng() < 0.4 ? { kind: 'choice', id: screen.id, option: 'full' } : null
     case 'motion':
-      // Bots that reach a head keep the phone there most of the time.
-      return { kind: 'motion', id: screen.id, energy: rng() * 6, faceDown: rng() < 0.85 }
+      return { kind: 'motion', id: screen.id, energy: rng() * (screen.mode === 'shake' ? 130 : 6), faceDown: rng() < 0.85 }
     default:
       return null
   }

@@ -274,7 +274,7 @@ export function startShowPhone(code: string): void {
         ]
       }
       const note =
-        sensors === 'granted' ? 'Motion is on.' : 'This phone has no motion sensors in the browser. You sit out Champagne Shake and Snowstorm.'
+        sensors === 'granted' ? 'Motion is on.' : 'This phone has no motion sensors in the browser. You sit out Champagne Shake.'
       return big(`${you.flag} ${you.delegationName}`, [
         el('p', { textContent: `You are in, ${you.name}. ${note}` }),
         el('p', { textContent: 'Watch the TV. The show starts soon.' }),
@@ -300,6 +300,8 @@ export function startShowPhone(code: string): void {
           return drawing(s)
         case 'motion':
           return motion(s)
+        case 'tap':
+          return tapping(s)
       }
     })
   }
@@ -427,6 +429,29 @@ export function startShowPhone(code: string): void {
     const done = el('button', { class: 'wide', textContent: 'Done' })
     done.onclick = () => void send()
     return [header(), timerBar(s), el('main', { class: 'drawing' }, [el('h1', { textContent: s.prompt }), canvas, palette, el('div', { class: 'palette' }, [undo, clear]), done])]
+  }
+
+  /** Taps so far, kept outside the screen so that a redraw does not lose them. */
+  const tapped = { id: '', count: 0 }
+
+  function tapping(s: Extract<PhoneScreen, { kind: 'tap' }>): Node[] {
+    if (tapped.id !== s.id) Object.assign(tapped, { id: s.id, count: 0 })
+    const fill = el('div', { class: 'fill' })
+    const pad = el('button', { class: 'tap-pad' }, [fill, el('span', { textContent: s.text })])
+    const report = () => tapped.count >= s.taps && toTv.input({ kind: 'choice', id: s.id, option: 'full' })
+    const paint = () => (fill.style.height = `${Math.min(100, (100 * tapped.count) / s.taps)}%`)
+    // pointerdown counts every finger and does not wait for the release.
+    pad.onpointerdown = (e) => {
+      e.preventDefault()
+      tapped.count++
+      paint()
+      if (tapped.count === s.taps) report()
+    }
+    paint()
+    // Until the TV confirms by changing the screen, say it again.
+    const again = window.setInterval(report, 400)
+    cleanups.push(() => clearInterval(again))
+    return [timerBar(s), el('main', { class: 'tapping' }, [pad])]
   }
 
   function motion(s: Extract<PhoneScreen, { kind: 'motion' }>): Node[] {

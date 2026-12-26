@@ -1,5 +1,5 @@
 import { SELFIE_ORDERS } from '../content/selfieOrders'
-import { pick, shuffle } from '../random'
+import { shuffle } from '../random'
 import { addPoints } from '../scores'
 import type { MediaId, PhoneScreen, Pid, Staged, StepModule } from '../types'
 import { allIn, connectedPids, LOOK_AT_TV, msLeft } from './common'
@@ -10,7 +10,6 @@ import { allIn, connectedPids, LOOK_AT_TV, msLeft } from './common'
 const SHOOT_MS = 30000
 const VOTE_MS = 20000
 const REVEAL_MS = 6000
-const ORDERS = 3
 
 export interface SelfiesState extends Staged {
   stage: 'shoot' | 'vote' | 'reveal' | 'end'
@@ -42,7 +41,7 @@ export const selfies: StepModule<SelfiesState> = {
     return {
       stage: 'shoot',
       deadline: ctx.now + SHOOT_MS,
-      orders: pick(SELFIE_ORDERS, ORDERS, ctx.rng),
+      orders: SELFIE_ORDERS,
       index: 0,
       photos: {},
       gallery: [],

@@ -11,7 +11,7 @@ export const tradition = makeQuiz({
   title: 'Warmup: Whose Tradition?',
   answerMs: 15000,
   revealMs: 7000,
-  phoneCheck: { answerMs: 60000, hint: 'Phone check, no points yet. Your face gets a tick when your answer arrives.' },
+  phoneCheck: { answerMs: 60000 },
   build: (ctx) =>
     shuffle(TRADITIONS, ctx.rng).map((t) => ({
       prompt: t.custom,

@@ -1,5 +1,4 @@
 import { MAJORITY } from '../content/majority'
-import { pick } from '../random'
 import type { Pid, Player } from '../types'
 import { makeQuiz, type QuizRound, type Verdict } from './quiz'
 
@@ -20,8 +19,8 @@ export const majority = makeQuiz({
   title: 'Majority Rules',
   answerMs: 15000,
   revealMs: 6000,
-  build: (ctx) =>
-    pick(MAJORITY, 8, ctx.rng).map((q) => ({
+  build: () =>
+    MAJORITY.map((q) => ({
       prompt: q.prompt,
       options: [
         { id: 'a', label: q.a },

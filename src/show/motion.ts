@@ -6,10 +6,11 @@ export const TUNING = {
   moveLimit: 1.5,
   /** Mean acceleration below which a dancer was not dancing. */
   danceMin: 1.0,
-  /** Summed shake energy at which a bottle pops. */
-  popPressure: 800,
-  /** How long the phone must stay face down on a head. */
-  headHoldMs: 1000,
+  /**
+   * Summed shake energy at which a bottle pops. At 800 it took Masha about
+   * 3 seconds on a real phone (2026-12-26), so 4000 is about 15.
+   */
+  popPressure: 4000,
 }
 
 export type Platform = 'ios' | 'android' | 'other'

@@ -140,6 +140,7 @@ function lobby(m: TvModel, a: TvActions): HTMLElement {
       ...cards,
       el('div', { class: 'controls' }, [
         start,
+        ...(named < 2 ? [el('p', { class: 'note', textContent: `The show starts with 2 or more players who typed their name. Now: ${named}.` })] : []),
         el('label', {}, [
           `Quiz pictures (${loaded ? `${loaded} of ${PICTURE_IDS.length} loaded` : 'none: Meet the Furniture is skipped'}) `,
           photos,
@@ -158,7 +159,7 @@ function introView(s: ShowState, v: Kind<'intro'>): HTMLElement {
     el('h2', { textContent: `Game ${v.index} of ${v.of}` }),
     el('h1', { textContent: v.title }),
     el('ul', {}, v.rules.map((rule) => el('li', { textContent: rule }))),
-    el('p', { class: 'note', textContent: v.drinks }),
+    ...(v.drinks ? [el('p', { class: 'note', textContent: v.drinks })] : []),
     el('p', { textContent: 'Tap Ready on your phone. The game starts when everyone is ready.' }),
     roster(s, v.ready),
   ])
@@ -182,7 +183,6 @@ function question(s: ShowState, v: Kind<'question'>): HTMLElement {
       ),
     ),
     ...(v.reveal?.note ? [el('p', { class: 'note', textContent: v.reveal.note })] : []),
-    ...(v.hint ? [el('p', { class: 'note', textContent: v.hint })] : []),
     ...(v.reveal?.silent?.length
       ? [el('p', { class: 'note', textContent: `No answer from: ${v.reveal.silent.map((pid) => s.players[pid]?.name ?? '?').join(', ')}` })]
       : []),
@@ -326,7 +326,7 @@ function snowView(s: ShowState, v: Kind<'snowstorm'>): HTMLElement {
   }
   return el('div', { class: 'stage shout snow' }, [
     el('h1', { textContent: 'SNOWSTORM!' }),
-    el('p', { class: 'note', textContent: 'Phone flat on your head, screen down!' }),
+    el('p', { class: 'note', textContent: 'Tap until the button is full!' }),
     faces(s, v.done, 'ticked'),
   ])
 }
