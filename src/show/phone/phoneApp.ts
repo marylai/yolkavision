@@ -179,7 +179,10 @@ export function startShowPhone(code: string): void {
         const go = el('button', { class: 'huge', textContent: 'Join' })
         const submit = () => input.value.trim() && toTv.profile({ name: input.value })
         go.onclick = submit
-        input.onkeydown = (e) => e.key === 'Enter' && submit()
+        // No return value here: a handler that returns false cancels the key.
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') submit()
+        }
         return [header(), el('main', { class: 'center' }, [el('h1', { textContent: 'Welcome to Yolkavision' }), input, go])]
       }
       if (step === 'selfie') {
