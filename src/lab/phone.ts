@@ -1,4 +1,4 @@
-import { joinNet } from './net'
+import { joinNet } from '../net'
 import {
   ACTION,
   FEATURES,
@@ -12,7 +12,8 @@ import {
   type Statuses,
   type StatusMsg,
 } from './protocol'
-import { deviceLabel, el, isInAppBrowser, magnitude, makeId, pickMime, rms } from './util'
+import { shrink } from '../show/phone/camera'
+import { deviceLabel, el, isInAppBrowser, magnitude, makeId, pickMime, rms } from '../util'
 
 // The phone page. Each card tests one browser feature for real and
 // reports the result to the TV.
@@ -407,28 +408,5 @@ function loadPid(): string {
     return id
   } catch {
     return makeId() // private mode: a new identity on every load
-  }
-}
-
-/** Scales a photo down so its longer side is `max` pixels and returns it as JPEG. */
-async function shrink(file: File, max: number): Promise<Blob> {
-  const url = URL.createObjectURL(file)
-  try {
-    const img = new Image()
-    await new Promise<void>((resolve, reject) => {
-      img.onload = () => resolve()
-      img.onerror = () => reject(new Error('not an image'))
-      img.src = url
-    })
-    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(img.naturalWidth * scale)
-    canvas.height = Math.round(img.naturalHeight * scale)
-    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('could not encode'))), 'image/jpeg', 0.8),
-    )
-  } finally {
-    URL.revokeObjectURL(url)
   }
 }

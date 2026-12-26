@@ -1,0 +1,635 @@
+/* ================= the show: TV ================= */
+
+.show-host {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(16px, 1.5vw, 30px);
+}
+
+.show-host .gate {
+  margin: 20vh auto 0;
+  text-align: center;
+}
+
+.show-host .lobby {
+  display: flex;
+  gap: 2em;
+  padding: 1.5em;
+  align-items: flex-start;
+}
+
+.show-host .lobby aside {
+  width: 22vw;
+  min-width: 240px;
+  flex: none;
+}
+
+.show-host .qr {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.show-host .code {
+  font-size: 1.6em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin: 0.3em 0 0.1em;
+}
+
+.show-host .hint {
+  color: var(--muted);
+  font-size: 0.8em;
+}
+
+.show-host .lobby main {
+  flex: 1;
+}
+
+.show-host .delegation {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 0.6em 1em;
+  margin-bottom: 0.6em;
+}
+
+.show-host .delegation h3 {
+  margin: 0 0 0.4em;
+}
+
+.show-host .delegation .faces {
+  justify-content: flex-start;
+}
+
+.show-host .controls {
+  margin-top: 1em;
+  display: grid;
+  gap: 0.6em;
+  justify-items: start;
+}
+
+button.quiet {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.timer {
+  height: 10px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.timer > div {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.25s linear;
+}
+
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  padding: 1em 3vw;
+  text-align: center;
+}
+
+.stage h1 {
+  font-size: clamp(32px, 4vw, 84px);
+  line-height: 1.1;
+  margin: 0;
+}
+
+.stage h2 {
+  font-size: 1em;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0;
+}
+
+.stage.shout h1 {
+  font-size: clamp(80px, 16vw, 320px);
+}
+
+.stage.dance {
+  background: #1d7a4c;
+}
+
+.stage.freeze {
+  background: #b3243a;
+}
+
+.stage.snow {
+  background: #e9eef7;
+  color: #0f1b2d;
+}
+
+.note {
+  font-size: 1.2em;
+  color: var(--accent);
+  margin: 0;
+}
+
+/* A longer word than FREEZE!: it has to fit the width of the TV. */
+.stage.snow h1 {
+  font-size: clamp(60px, 13vw, 260px);
+}
+
+.stage.snow .note {
+  color: #0f1b2d;
+}
+
+.product {
+  height: 34vh;
+  max-width: 60vw;
+  object-fit: contain;
+  border-radius: 14px;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6em;
+  width: 100%;
+  max-width: 70vw;
+}
+
+.option {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 0.7em 1em;
+  font-size: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+}
+
+.option strong {
+  font-size: 1.6em;
+}
+
+.option small {
+  font-size: 0.6em;
+  color: var(--accent);
+}
+
+/* With a photo above, the count sits beside the name so the answer line fits on the TV. */
+.product ~ .options .option {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.product ~ .options .option strong {
+  font-size: 1em;
+}
+
+.option.correct {
+  background: color-mix(in srgb, var(--ok) 55%, var(--panel));
+  border-color: var(--ok);
+}
+
+.option.dim {
+  opacity: 0.45;
+}
+
+.faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  justify-content: center;
+}
+
+.face {
+  margin: 0;
+  width: 5.5em;
+  text-align: center;
+  font-size: 0.8em;
+}
+
+.face small {
+  font-size: 0.7em;
+}
+
+.faces.small .face {
+  width: 4em;
+  font-size: 0.65em;
+}
+
+.pic {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+  background: var(--panel);
+}
+
+.pic.tile {
+  display: grid;
+  place-items: center;
+  font-size: 2em;
+  font-weight: 700;
+  color: var(--muted);
+  border: 2px solid var(--line);
+}
+
+.pic.frame {
+  border-radius: 6px;
+  border: 8px solid #c9a24b;
+  background: #fff;
+}
+
+.face.waiting {
+  opacity: 0.4;
+}
+
+.face.ticked .pic {
+  outline: 4px solid var(--ok);
+}
+
+.face.offline {
+  opacity: 0.35;
+}
+
+.lobby .face {
+  cursor: pointer;
+}
+
+.couple {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  color: var(--muted);
+}
+
+.verdict {
+  font-size: 3em;
+  font-weight: 800;
+  margin: 0;
+}
+
+.verdict.good {
+  color: var(--ok);
+}
+
+.verdict.bad {
+  color: var(--fail);
+}
+
+.gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1em;
+  justify-content: center;
+}
+
+.gallery figure {
+  margin: 0;
+  width: min(20vw, 34vh);
+}
+
+.gallery figcaption {
+  margin-top: 0.3em;
+}
+
+.gallery .winner .pic {
+  border-color: var(--accent);
+  box-shadow: 0 0 40px var(--accent);
+}
+
+.portrait {
+  display: flex;
+  gap: 3vw;
+  align-items: center;
+}
+
+.portrait .big {
+  width: min(42vw, 62vh);
+}
+
+.portrait .face {
+  margin: 0.5em auto;
+  width: 8em;
+}
+
+.bottles {
+  display: flex;
+  gap: 3vw;
+  align-items: flex-end;
+  height: 46vh;
+}
+
+.bottle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  height: 100%;
+}
+
+.bottle strong {
+  min-height: 1.4em;
+  color: var(--accent);
+  font-size: 1.3em;
+}
+
+.bottle .glass {
+  flex: 1;
+  width: 6vw;
+  border: 4px solid #6fae7f;
+  border-radius: 3vw 3vw 12px 12px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.bottle .fill {
+  width: 100%;
+  background: linear-gradient(#f7e9a8, #f0c24b);
+  transition: height 0.25s linear;
+}
+
+.bottle.popped .glass {
+  border-color: var(--accent);
+}
+
+.board {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: min(60vw, 900px);
+  display: grid;
+  gap: 0.4em;
+}
+
+.board li {
+  display: flex;
+  justify-content: space-between;
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 0.5em 1em;
+  font-size: 1.5em;
+}
+
+.board li.winner {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.drink {
+  background: var(--fail);
+  color: #fff;
+  font-size: 2.2em;
+  font-weight: 800;
+  text-align: center;
+  padding: 0.3em;
+}
+
+.show-host footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5em;
+  justify-content: center;
+  padding: 0.5em 1em;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.9em;
+}
+
+.paused {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.75);
+  font-size: 3em;
+  font-weight: 700;
+}
+
+/* ================= the show: phone ================= */
+
+.show-phone {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.show-phone header {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.95rem;
+}
+
+.show-phone main {
+  flex: 1;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.show-phone main.center {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.show-phone h1 {
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.show-phone h2 {
+  font-size: 1.1rem;
+  margin: 12px 0 0;
+}
+
+.show-phone p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.show-phone .bigtext {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.show-phone input[type="text"] {
+  font: inherit;
+  font-size: 1.3rem;
+  padding: 14px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  width: 100%;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+button.huge {
+  font-size: 1.4rem;
+  padding: 22px 26px;
+  width: 100%;
+}
+
+button.wide {
+  width: 100%;
+  padding: 16px;
+  font-size: 1.1rem;
+}
+
+.show-phone .options {
+  grid-template-columns: 1fr;
+  max-width: none;
+}
+
+.show-phone .options.people {
+  grid-template-columns: 1fr 1fr;
+}
+
+.show-phone button.option {
+  color: var(--text);
+  font-size: 1.25rem;
+  min-height: 64px;
+  align-items: center;
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+}
+
+.show-phone button.option:disabled {
+  opacity: 0.5;
+}
+
+.show-phone button.option.on {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  opacity: 1;
+}
+
+.mini {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--line);
+}
+
+.mini:not([src]) {
+  display: none;
+}
+
+.flags {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.flags button {
+  background: var(--panel);
+  padding: 8px 0;
+  font-size: 1.3rem;
+}
+
+.flags button.on {
+  background: var(--accent);
+}
+
+.show-phone main.drawing {
+  align-items: center;
+}
+
+.pad {
+  background: #fff;
+  border-radius: 10px;
+  touch-action: none;
+}
+
+.palette {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.swatch {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  padding: 0;
+  border: 3px solid transparent;
+}
+
+.swatch.on {
+  border-color: #fff;
+}
+
+.tool {
+  background: var(--panel);
+  color: var(--text);
+  border: 2px solid var(--line);
+}
+
+.tool.on {
+  border-color: var(--accent);
+}
+
+.show-phone main.motion {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+}
+
+.show-phone main.motion p {
+  font-size: 3.2rem;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #fff;
+}
+
+.motion.dance {
+  background: #1d7a4c;
+}
+
+.motion.freeze {
+  background: #b3243a;
+}
+
+.motion.shake {
+  background: #c98a1b;
+}
+
+.motion.head {
+  background: #e9eef7;
+}
+
+.show-phone main.motion.head p {
+  color: #0f1b2d;
+}
+
+.remote {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.remote button {
+  flex: 1;
+}

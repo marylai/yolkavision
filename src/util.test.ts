@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clamp01, deviceLabel, isInAppBrowser, joinUrl, magnitude, makeCode, pickMime, rms } from './util'
+import { clamp01, deviceLabel, isInAppBrowser, joinUrl, magnitude, makeCode, pickMime, rms, route } from './util'
 
 const IPHONE_SAFARI =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -84,5 +84,17 @@ describe('joinUrl', () => {
     expect(joinUrl('https://example.github.io/yolkavision/?x=1#top', 'ABCD')).toBe(
       'https://example.github.io/yolkavision/?room=ABCD',
     )
+  })
+})
+
+describe('route', () => {
+  it('picks the page from the address', () => {
+    expect(route('')).toBe('show-host')
+    expect(route('?room=ABCD')).toBe('show-phone')
+    expect(route('?lab=1')).toBe('lab-host')
+    expect(route('?lab=1&room=ABCD')).toBe('lab-phone')
+  })
+  it('joinUrl keeps the Lab flag when asked', () => {
+    expect(joinUrl('https://x.io/y/?lab=1', 'ABCD', true)).toBe('https://x.io/y/?lab=1&room=ABCD')
   })
 })

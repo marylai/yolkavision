@@ -1,10 +1,21 @@
 import './style.css'
+import './show/show.css'
+import { route } from './util'
 
-// One page, two roles. With ?room=CODE the page is a phone controller;
-// without it the page is the TV screen that hosts a room.
-const room = new URLSearchParams(location.search).get('room')
-if (room) {
-  void import('./phone').then((m) => m.startPhone(room.toUpperCase()))
-} else {
-  void import('./host').then((m) => m.startHost())
+// One site, four pages: the show on the TV, the show on a phone, and the
+// Phone Lab (the feature test) for each.
+const room = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase()
+
+switch (route(location.search)) {
+  case 'lab-host':
+    void import('./lab/host').then((m) => m.startHost())
+    break
+  case 'lab-phone':
+    void import('./lab/phone').then((m) => m.startPhone(room))
+    break
+  case 'show-phone':
+    void import('./show/phone/phoneApp').then((m) => m.startShowPhone(room))
+    break
+  default:
+    void import('./show/host/hostApp').then((m) => m.startShowHost())
 }

@@ -1,4 +1,4 @@
-import { joinNet, type Net } from './net'
+import { joinNet, type Net } from '../net'
 import {
   ACTION,
   FEATURES,
@@ -11,8 +11,8 @@ import {
   type Statuses,
   type StatusMsg,
 } from './protocol'
-import { drawQr } from './qr'
-import { clamp01, el, joinUrl, makeCode } from './util'
+import { drawQr } from '../qr'
+import { clamp01, el, joinUrl, makeCode } from '../util'
 
 // The TV screen. Shows a QR code and one row per phone with a cell per
 // feature: green works, red failed, grey unsupported, amber untested.
@@ -60,7 +60,7 @@ function runHost(app: HTMLElement): void {
     code = makeCode()
     sessionStorage.setItem('yv-room', code)
   }
-  const url = joinUrl(location.href, code)
+  const url = joinUrl(location.href, code, true)
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
   const net = joinNet(code)
   const rows = new Map<string, Row>()

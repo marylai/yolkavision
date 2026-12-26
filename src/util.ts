@@ -72,12 +72,23 @@ export function pickMime(isSupported: (mime: string) => boolean): string {
 }
 
 /** The address a phone opens to join this room. */
-export function joinUrl(href: string, code: string): string {
+export function joinUrl(href: string, code: string, lab = false): string {
   const url = new URL(href)
   url.search = ''
   url.hash = ''
+  if (lab) url.searchParams.set('lab', '1')
   url.searchParams.set('room', code)
   return url.toString()
+}
+
+export type Route = 'lab-host' | 'lab-phone' | 'show-host' | 'show-phone'
+
+/** Which of the four pages an address opens. */
+export function route(search: string): Route {
+  const params = new URLSearchParams(search)
+  const room = params.get('room')
+  if (params.has('lab')) return room ? 'lab-phone' : 'lab-host'
+  return room ? 'show-phone' : 'show-host'
 }
 
 /** Tiny DOM builder. Text goes in as text nodes, never as HTML. */
