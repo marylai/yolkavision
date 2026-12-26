@@ -9,14 +9,12 @@ type Question = Extract<TvView, { kind: 'question' }>
 const PIDS = ['p1', 'p2', 'p3', 'p4', 'p5']
 
 function toVote(d: Driver<any>): void {
-  for (let i = 0; i <= DRAWINGS.length; i++) for (const pid of PIDS) d.choose(pid, 'done')
+  for (let i = 0; i < DRAWINGS.length; i++) for (const pid of PIDS) d.choose(pid, 'done')
 }
 
 describe('draw by memory', () => {
   it('names all eight drawings in order, the neighbour last, and moves on when all are done', () => {
     const d = new Driver(memory, cast(5))
-    expect(d.s.stage).toBe('ready')
-    for (const pid of PIDS) d.choose(pid, 'done')
     for (const drawing of DRAWINGS) {
       expect(d.s.stage).toBe('draw')
       expect(d.tv()).toMatchObject({ prompt: `Draw ${drawing.draw}` })
@@ -49,7 +47,7 @@ describe('draw by memory', () => {
 
   it('runs to the end on its own when nobody taps, without points or a winner', () => {
     const d = new Driver(memory, cast(5))
-    d.run(60000 + 8 * 45000 + 20000)
+    d.run(8 * 45000 + 20000)
     expect(d.s.stage).toBe('reveal')
     expect((d.tv() as Question).options.some((o) => o.correct)).toBe(false)
     d.run(8 * 25000)
@@ -61,7 +59,7 @@ describe('draw by memory', () => {
     const players = cast(3)
     players[2].connected = false
     const d = new Driver(memory, players)
-    for (let i = 0; i < 9; i++) for (const pid of ['p1', 'p2']) d.choose(pid, 'done')
+    for (let i = 0; i < 8; i++) for (const pid of ['p1', 'p2']) d.choose(pid, 'done')
     d.choose('p1', 'p3')
     d.choose('p2', 'p3')
     expect(d.points()).toEqual({ p3: 2 })

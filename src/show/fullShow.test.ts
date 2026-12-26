@@ -96,7 +96,10 @@ describe('a whole show', () => {
     })
     s = reduce(s, { type: 'photos', ids: FURNITURE.map((f) => f.id) })
     s = reduce(s, { type: 'start' })
-    while (s.phase === 'playing' && s.clock < 80 * 60 * 1000) s = reduce(s, { type: 'tick', elapsedMs: 250 })
+    while (s.phase === 'playing' && s.clock < 80 * 60 * 1000) {
+      for (const pid of s.intro ? s.order : []) s = reduce(s, { type: 'input', pid, input: { kind: 'choice', id: `intro:${s.cursor}`, option: 'ready' } })
+      s = reduce(s, { type: 'tick', elapsedMs: 250 })
+    }
     expect(s.phase).toBe('done')
     expect(s.clock).toBeGreaterThan(8 * 60 * 1000)
     expect(s.clock).toBeLessThan(75 * 60 * 1000)

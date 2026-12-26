@@ -75,6 +75,7 @@ export type PhoneInput =
   | { kind: 'motion'; id: string; energy: number; faceDown: boolean }
 
 export type TvView =
+  | { kind: 'intro'; title: string; rules: string[]; drinks: string; index: number; of: number; ready: Pid[] }
   | {
       kind: 'question'
       title: string

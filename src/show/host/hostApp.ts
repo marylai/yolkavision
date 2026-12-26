@@ -3,7 +3,7 @@ import { el, joinUrl, makeCode } from '../../util'
 import { botInput } from '../bots'
 import { newShow, reduce, screenFor, tvView, type ShowEvent, type ShowState } from '../engine'
 import type { PhoneInput, Pid } from '../types'
-import { showRoom, WIRE, type HiMsg, type MediaMeta, type ProfileMsg, type RemoteMsg, type ScreenMsg } from '../wire'
+import { showRoom, WIRE, type GotMsg, type HiMsg, type MediaMeta, type ProfileMsg, type RemoteMsg, type ScreenMsg } from '../wire'
 import { mediaBytes, putMedia } from './media'
 import { addPhotos, loadPhotos, photoIds } from './photos'
 import { playMusic, setMusicFile, stopMusic } from './music'
@@ -55,6 +55,8 @@ function run(app: HTMLElement): void {
   const bots = new Set<Pid>()
   const botRng = Math.random
   let musicName: string | null = null
+  const query = new URLSearchParams(location.search)
+  const testing = query.has('bots') || query.has('test')
   loadPhotos()
   let lastDrawn = ''
   let stageTotal = 1
@@ -119,7 +121,7 @@ function run(app: HTMLElement): void {
     if (sig !== lastDrawn) {
       lastDrawn = sig
       stageTotal = Math.max(1, ms ?? 1)
-      renderTv(app, { state, view, joinUrl: joinUrl(location.href, room!), local, musicName }, actions)
+      renderTv(app, { state, view, joinUrl: joinUrl(location.href, room!), local, musicName, testing }, actions)
       if (view.kind === 'freeze' && view.stage === 'dance' && !state.paused) playMusic()
       else stopMusic()
     }
@@ -128,6 +130,8 @@ function run(app: HTMLElement): void {
 
   const actions: TvActions = {
     start: () => dispatch({ type: 'start' }),
+    togglePause: () => togglePause(),
+    skipGame: () => dispatch({ type: 'skipGame' }),
     newShow() {
       if (state.phase === 'playing' && !confirm('End this show and start a new one?')) return
       clearShow()
@@ -157,6 +161,7 @@ function run(app: HTMLElement): void {
   // --- messages from phones ----------------------------------------------
 
   net.declare(WIRE.screen)
+  net.declare(WIRE.got)
 
   net.on<HiMsg>(WIRE.hi, (msg, peer) => {
     if (typeof msg?.pid !== 'string' || msg.pid.length > 40) return
@@ -201,6 +206,8 @@ function run(app: HTMLElement): void {
     if (!pid || !state.players[pid] || !('purpose' in info)) return
     if (!(data instanceof ArrayBuffer) && !(data instanceof Uint8Array)) return
     const media = putMedia(data)
+    // The phone sends a picture again until it hears this.
+    if (typeof info.n === 'string') net.send(WIRE.got, { n: info.n, ok: media !== null } satisfies GotMsg, peer)
     if (!media) return
     if (info.purpose === 'selfie') {
       dispatch({ type: 'profile', pid, selfie: media })
@@ -248,6 +255,7 @@ function run(app: HTMLElement): void {
       e.preventDefault()
       next()
     } else if (e.code === 'KeyP') togglePause()
+    else if (e.code === 'KeyS' && testing) actions.skipGame()
   })
 
   // Development: ?bots=N adds fake players who answer on their own.

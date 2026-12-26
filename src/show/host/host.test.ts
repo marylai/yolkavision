@@ -31,7 +31,7 @@ describe('store', () => {
     expect(loadShow('WXYZ', box)).toBeNull()
     box.setItem('yv-show', '{not json')
     expect(loadShow('ABCD', box)).toBeNull()
-    box.setItem('yv-show', '{"version":2,"room":"ABCD"}')
+    box.setItem('yv-show', '{"version":1,"room":"ABCD"}')
     expect(loadShow('ABCD', box)).toBeNull()
   })
 

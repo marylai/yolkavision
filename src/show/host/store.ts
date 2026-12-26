@@ -21,7 +21,7 @@ export function loadShow(room: string, box: Box = localStorage): ShowState | nul
     const raw = box.getItem(KEY)
     if (!raw) return null
     const state = JSON.parse(raw) as ShowState
-    if (state?.version !== 1 || state.room !== room || typeof state.players !== 'object') return null
+    if (state?.version !== 2 || state.room !== room || typeof state.players !== 'object') return null
     // Nobody is connected right after a reload; phones say hi again.
     for (const player of Object.values(state.players)) player.connected = false
     return state

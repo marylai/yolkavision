@@ -1,9 +1,10 @@
 import { joinNet } from '../../net'
 import { el, makeId } from '../../util'
 import type { PhoneInput, PhoneScreen, Pid } from '../types'
-import { showRoom, WIRE, type HiMsg, type MediaMeta, type ProfileMsg, type RemoteMsg, type ScreenMsg } from '../wire'
+import { showRoom, WIRE, type GotMsg, type HiMsg, type MediaMeta, type ProfileMsg, type RemoteMsg, type ScreenMsg } from '../wire'
 import { shrink, takePhoto } from './camera'
 import { COLORS, exportStrokes, renderStrokes, WIDTHS, type Stroke } from './draw'
+import { makeOutbox } from './outbox'
 import { enableMotion, onMotion } from './sensors'
 
 // The phone page. It shows whatever screen the TV sends and sends taps,
@@ -24,6 +25,7 @@ export function startShowPhone(code: string): void {
   let renderedKey = ''
   let sensors: 'unknown' | 'granted' | 'denied' | 'unsupported' = 'unknown'
   let selfieHandled = false
+  let selfieNote = ''
   const faces = new Map<Pid, string>()
   /** Things to stop when the screen changes: timers, sensor streams. */
   let cleanups: (() => void)[] = []
@@ -37,9 +39,27 @@ export function startShowPhone(code: string): void {
   net.on<HiMsg>(WIRE.hi, () => {})
   net.onPeerJoin((peer) => net.send(WIRE.hi, { pid } satisfies HiMsg, peer))
 
+  const outbox = makeOutbox(`yv-outbox-${code}`, (p) => {
+    if (hostId) net.send(WIRE.media, p.bytes, hostId, { ...p.meta, n: p.n })
+  })
+  setInterval(() => outbox.flush(), 4000)
+
   net.on<ScreenMsg>(WIRE.screen, (incoming, peer) => {
+    const back = hostId !== peer
     hostId = peer
     msg = incoming
+    if (back) outbox.flush()
+    render()
+  })
+
+  // The TV says whether a picture arrived.
+  net.on<GotMsg>(WIRE.got, (got, peer) => {
+    const parcel = outbox.waiting()
+    if (peer !== hostId || typeof got?.n !== 'string' || !outbox.settle(got.n)) return
+    if (parcel?.meta.purpose === 'selfie') {
+      if (got.ok) selfieHandled = true
+      else selfieNote = 'That did not work. Try again, or skip.'
+    }
     render()
   })
 
@@ -64,7 +84,7 @@ export function startShowPhone(code: string): void {
     input: (i: PhoneInput) => hostId && net.send(WIRE.input, i, hostId),
     remote: (r: RemoteMsg) => hostId && net.send(WIRE.remote, r, hostId),
     async media(blob: Blob, meta: MediaMeta) {
-      if (hostId) net.send(WIRE.media, await blob.arrayBuffer(), hostId, meta as unknown as Record<string, string>)
+      outbox.put(new Uint8Array(await blob.arrayBuffer()), meta as unknown as Record<string, string>)
     },
   }
 
@@ -157,6 +177,10 @@ export function startShowPhone(code: string): void {
       })
       return
     }
+    if (msg.phase === 'playing' && msg.paused) {
+      show(`paused:${msg.you.remote}`, () => big('Paused. The game goes on in a moment.'))
+      return
+    }
     renderScreen(msg)
   }
 
@@ -172,7 +196,8 @@ export function startShowPhone(code: string): void {
   function renderLobby(m: ScreenMsg): void {
     const you = m.you!
     const step = !you.name ? 'name' : !you.hasSelfie && !selfieHandled ? 'selfie' : !you.delegationId ? 'flag' : sensors === 'unknown' ? 'motion' : 'ready'
-    const detail = step === 'ready' ? JSON.stringify(you) : ''
+    const sending = outbox.waiting()?.meta.purpose === 'selfie'
+    const detail = step === 'ready' ? JSON.stringify(you) : step === 'selfie' ? `${sending}:${selfieNote}` : ''
     show(`lobby:${step}:${detail}`, () => {
       if (step === 'name') {
         const input = el('input', { type: 'text', maxLength: 16, placeholder: 'Your name', autocomplete: 'off' })
@@ -186,23 +211,25 @@ export function startShowPhone(code: string): void {
         return [header(), el('main', { class: 'center' }, [el('h1', { textContent: 'Welcome to Yolkavision' }), input, go])]
       }
       if (step === 'selfie') {
+        const skip = el('button', { class: 'quiet', textContent: 'Skip' })
+        skip.onclick = () => {
+          outbox.drop()
+          selfieHandled = true
+          render()
+        }
+        if (sending) return [header(), el('main', { class: 'center' }, [el('h1', { textContent: 'Sending your photo to the TV…' }), skip])]
         const shoot = el('button', { class: 'huge', textContent: 'Take a selfie' })
-        const status = el('p', { textContent: 'The TV shows your face next to your name.' })
+        const status = el('p', { textContent: selfieNote || 'The TV shows your face next to your name.' })
         shoot.onclick = async () => {
           const file = await takePhoto()
           if (!file) return
           status.textContent = 'Sending…'
           try {
+            selfieNote = ''
             await toTv.media(await shrink(file, 320), { purpose: 'selfie' })
-            selfieHandled = true
           } catch {
-            status.textContent = 'That did not work. Try again, or skip.'
+            selfieNote = 'That did not work. Try again, or skip.'
           }
-        }
-        const skip = el('button', { class: 'quiet', textContent: 'Skip' })
-        skip.onclick = () => {
-          selfieHandled = true
-          renderedKey = ''
           render()
         }
         return [header(), el('main', { class: 'center' }, [el('h1', { textContent: `Hello, ${you.name}` }), status, shoot, skip])]
@@ -247,7 +274,7 @@ export function startShowPhone(code: string): void {
         ]
       }
       const note =
-        sensors === 'granted' ? 'Motion is on.' : 'This phone has no motion sensors in the browser. You sit out three short rounds.'
+        sensors === 'granted' ? 'Motion is on.' : 'This phone has no motion sensors in the browser. You sit out Champagne Shake and Snowstorm.'
       return big(`${you.flag} ${you.delegationName}`, [
         el('p', { textContent: `You are in, ${you.name}. ${note}` }),
         el('p', { textContent: 'Watch the TV. The show starts soon.' }),
@@ -308,7 +335,7 @@ export function startShowPhone(code: string): void {
   }
 
   function photo(s: Extract<PhoneScreen, { kind: 'photo' }>): Node[] {
-    const status = el('p', { textContent: s.sent ? 'Sent. Retake it if you dare.' : '' })
+    const status = el('p', { textContent: outbox.waiting()?.meta.id === s.id ? 'Sending…' : s.sent ? 'Sent. Retake it if you dare.' : '' })
     const shoot = el('button', { class: 'huge', textContent: s.sent ? 'Retake' : 'Take the photo' })
     shoot.onclick = async () => {
       const file = await takePhoto()

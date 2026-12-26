@@ -7,13 +7,12 @@ import { allIn, connectedPids, LOOK_AT_TV, msLeft } from './common'
 // and draws eight characters on paper. Then the sheets go up, and the table
 // votes for the best drawing of each. A dry round: one point per vote.
 
-const READY_MS = 60000
 const DRAW_MS = 45000
 const VOTE_MS = 20000
 const REVEAL_MS = 5000
 
 export interface MemoryState extends Staged {
-  stage: 'ready' | 'draw' | 'vote' | 'reveal' | 'end'
+  stage: 'draw' | 'vote' | 'reveal' | 'end'
   index: number
   /** Players who tapped the button of this stage. */
   tapped: Record<Pid, true>
@@ -36,15 +35,12 @@ export const memory: StepModule<MemoryState> = {
 
   start(ctx) {
     if (ctx.players.length < 2) return null
-    return { stage: 'ready', deadline: ctx.now + READY_MS, index: 0, tapped: {}, votes: {}, earned: {} }
+    return { stage: 'draw', deadline: ctx.now + DRAW_MS, index: 0, tapped: {}, votes: {}, earned: {} }
   },
 
   screenFor(s, pid, ctx): PhoneScreen {
     const base = { kind: 'choice', id: inputId(s), msLeft: msLeft(s, ctx) } as const
     const picked = s.tapped[pid] ? 'done' : null
-    if (s.stage === 'ready') {
-      return { ...base, prompt: 'Fold your A4 sheet into eight squares.', note: 'Put your name on it.', options: [{ id: 'done', label: 'Ready' }], picked }
-    }
     if (s.stage === 'draw') {
       return { ...base, prompt: `Draw ${DRAWINGS[s.index].draw}`, note: `Square ${s.index + 1}. No peeking online.`, options: [{ id: 'done', label: 'Done' }], picked }
     }
@@ -56,7 +52,7 @@ export const memory: StepModule<MemoryState> = {
 
   onInput(s, pid, input, ctx) {
     if (input.kind !== 'choice' || input.id !== inputId(s)) return s
-    if (s.stage === 'ready' || s.stage === 'draw') {
+    if (s.stage === 'draw') {
       if (input.option !== 'done' || s.tapped[pid]) return s
       const tapped = { ...s.tapped, [pid]: true as const }
       return { ...s, tapped, deadline: allIn(connectedPids(ctx), tapped) ? ctx.now : s.deadline }
@@ -73,8 +69,6 @@ export const memory: StepModule<MemoryState> = {
     if (s.stage === 'end' || ctx.now < s.deadline) return s
     const last = s.index + 1 >= DRAWINGS.length
     switch (s.stage) {
-      case 'ready':
-        return { ...s, stage: 'draw', deadline: ctx.now + DRAW_MS, tapped: {} }
       case 'draw':
         return last
           ? { ...s, stage: 'vote', deadline: ctx.now + VOTE_MS, index: 0, tapped: {} }
@@ -94,15 +88,6 @@ export const memory: StepModule<MemoryState> = {
   points: (s) => s.earned,
 
   tv(s, ctx) {
-    if (s.stage === 'ready') {
-      return {
-        kind: 'collect',
-        title: 'Draw by Memory',
-        prompt: 'Take an A4 sheet and a pen. Fold the sheet into eight squares.',
-        msLeft: msLeft(s, ctx),
-        done: Object.keys(s.tapped),
-      }
-    }
     const of = `${s.index + 1} of ${DRAWINGS.length}`
     if (s.stage === 'draw') {
       return {

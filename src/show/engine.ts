@@ -1,5 +1,7 @@
+import { INTROS, type Intro } from './content/intros'
 import { seeded } from './random'
 import { totalsOf } from './scores'
+import { allIn, connectedPids } from './steps/common'
 import { STEPS } from './steps/index'
 import type { Ctx, Delegation, MediaId, PhoneInput, PhoneScreen, Pid, Player, Rng, Staged, StepId, StepModule, TvView } from './types'
 
@@ -16,7 +18,6 @@ export const SCRIPT: StepId[] = [
   'shake',
   'furniture',
   'snowstorm',
-  'freeze',
   'charades',
   'snowstorm',
   'memory',
@@ -26,7 +27,7 @@ export const SCRIPT: StepId[] = [
 export type StepState = Staged & Record<string, unknown>
 
 export interface ShowState {
-  version: 1
+  version: 2
   room: string
   seed: number
   /** Where the random sequence stands; see random.ts. */
@@ -40,6 +41,8 @@ export interface ShowState {
   /** Index into the script while playing. */
   cursor: number
   step: StepState | null
+  /** The rules slide is up, and these players tapped Ready. null while a game runs. */
+  intro: Record<Pid, true> | null
   clock: number
   paused: boolean
   /** Quiz items whose picture is loaded on the TV. */
@@ -57,6 +60,7 @@ export type ShowEvent =
   | { type: 'input'; pid: Pid; input: PhoneInput }
   | { type: 'tick'; elapsedMs: number }
   | { type: 'skip' }
+  | { type: 'skipGame' }
   | { type: 'photos'; ids: string[] }
   | { type: 'pause' }
   | { type: 'resume' }
@@ -65,23 +69,26 @@ export type ShowEvent =
 type Registry = Partial<Record<StepId, StepModule<any>>>
 let registry: Registry = STEPS
 let script: StepId[] = SCRIPT
+let intros: Partial<Record<StepId, Intro>> = INTROS
 
-/** Test hook: runs `fn` with another set of steps and another script. */
-export function withSteps<T>(steps: Registry, order: StepId[], fn: () => T): T {
-  const before = { registry, script }
+/** Test hook: runs `fn` with another set of steps and another script, without rules slides unless given. */
+export function withSteps<T>(steps: Registry, order: StepId[], fn: () => T, slides: Partial<Record<StepId, Intro>> = {}): T {
+  const before = { registry, script, intros }
   registry = steps
   script = order
+  intros = slides
   try {
     return fn()
   } finally {
     registry = before.registry
     script = before.script
+    intros = before.intros
   }
 }
 
 export function newShow(room: string, seed: number): ShowState {
   return {
-    version: 1,
+    version: 2,
     room,
     seed,
     rngState: seed >>> 0,
@@ -93,6 +100,7 @@ export function newShow(room: string, seed: number): ShowState {
     remotePid: null,
     cursor: -1,
     step: null,
+    intro: null,
     clock: 0,
     paused: false,
     photos: [],
@@ -165,6 +173,13 @@ function apply(state: ShowState, event: ShowEvent, rng: Rng): ShowState {
     case 'input': {
       const mod = currentModule(state)
       if (!mod || !state.step || !state.players[event.pid]) return state
+      // A pause stops the taps too. A photo already on its way still counts.
+      if (state.paused && event.input.kind !== 'media') return state
+      if (state.intro) {
+        const { input } = event
+        if (input.kind !== 'choice' || input.id !== introId(state) || input.option !== 'ready' || state.intro[event.pid]) return state
+        return settle({ ...state, intro: { ...state.intro, [event.pid]: true } }, rng)
+      }
       const step = mod.onInput(state.step, event.pid, event.input, ctxOf(state, rng))
       return settle(step === state.step ? state : { ...state, step }, rng)
     }
@@ -176,7 +191,14 @@ function apply(state: ShowState, event: ShowEvent, rng: Rng): ShowState {
 
     case 'skip': {
       if (state.phase !== 'playing' || !state.step) return state
+      if (state.intro) return settle(begin(state, rng), rng)
       return settle({ ...state, step: { ...state.step, deadline: state.clock } }, rng)
+    }
+
+    case 'skipGame': {
+      const mod = currentModule(state)
+      if (!mod || !state.step) return state
+      return settle(finish(state, mod, rng), rng)
     }
 
     case 'photos':
@@ -254,6 +276,7 @@ function applyStart(state: ShowState, rng: Rng): ShowState {
     remotePid: state.remotePid && players[state.remotePid] ? state.remotePid : null,
     cursor: -1,
     step: null,
+    intro: null,
     clock: 0,
     paused: false,
   }
@@ -269,8 +292,26 @@ function advance(state: ShowState, rng: Rng): ShowState {
     const mod = registry[script[cursor]]
     if (!mod) continue
     const step = mod.start(ctxOf({ ...state, cursor }, rng)) as StepState | null
-    if (step) return { ...state, cursor, step }
+    if (step) return { ...state, cursor, step, intro: intros[script[cursor]] ? {} : null }
   }
+}
+
+const introId = (state: ShowState) => `intro:${state.cursor}`
+
+/** Takes the rules slide down and starts the game on a fresh clock. */
+function begin(state: ShowState, rng: Rng): ShowState {
+  const step = (registry[script[state.cursor]]?.start(ctxOf(state, rng)) ?? null) as StepState | null
+  // Phones may have left while the slide was up, and the game can no longer run.
+  return step ? { ...state, step, intro: null } : advance({ ...state, intro: null }, rng)
+}
+
+/** Adds the points of the current game and moves on. */
+function finish(state: ShowState, mod: StepModule<StepState>, rng: Rng): ShowState {
+  const players = { ...state.players }
+  for (const [pid, n] of Object.entries(mod.points(state.step!, ctxOf(state, rng)))) {
+    if (players[pid]) players[pid] = { ...players[pid], score: players[pid].score + n }
+  }
+  return advance({ ...state, players }, rng)
 }
 
 /** Lets the current step react to the clock, and finishes steps that are done. */
@@ -279,16 +320,16 @@ function settle(state: ShowState, rng: Rng): ShowState {
   for (let guard = 0; guard < 100; guard++) {
     const mod = currentModule(s)
     if (!mod || !s.step) return s
+    if (s.intro) {
+      if (!allIn(connectedPids(ctxOf(s, rng)), s.intro)) return s
+      s = begin(s, rng)
+      continue
+    }
     const step = mod.onTick(s.step, ctxOf(s, rng))
     if (step !== s.step) s = { ...s, step }
     if (!mod.done(step)) return s
 
-    const points = mod.points(step, ctxOf(s, rng))
-    const players = { ...s.players }
-    for (const [pid, n] of Object.entries(points)) {
-      if (players[pid]) players[pid] = { ...players[pid], score: players[pid].score + n }
-    }
-    s = advance({ ...s, players }, rng)
+    s = finish(s, mod, rng)
   }
   return s
 }
@@ -298,6 +339,12 @@ export function screenFor(state: ShowState, pid: Pid): PhoneScreen {
   if (state.phase === 'done') return { kind: 'wait', text: 'The show is over. Happy New Year!' }
   const mod = currentModule(state)
   if (!mod || !state.step || !state.players[pid]) return { kind: 'wait', text: 'Look at the TV.' }
+  const intro = state.intro && intros[script[state.cursor]]
+  if (state.intro && intro) {
+    const ready = state.intro[pid] === true
+    const note = ready ? 'Waiting for the others.' : 'Read the rules on the TV. The game starts when everyone is ready.'
+    return { kind: 'choice', id: introId(state), prompt: intro.title, note, options: [{ id: 'ready', label: 'Ready' }], msLeft: 0, picked: ready ? 'ready' : null }
+  }
   return mod.screenFor(state.step, pid, ctxOf(state, NO_RANDOM))
 }
 
@@ -305,6 +352,11 @@ export function tvView(state: ShowState): TvView | { kind: 'lobby' } | { kind: '
   if (state.phase === 'lobby') return { kind: 'lobby' }
   const mod = currentModule(state)
   if (state.phase === 'done' || !mod || !state.step) return { kind: 'done' }
+  const intro = state.intro && intros[script[state.cursor]]
+  if (state.intro && intro) {
+    const games = script.filter((id) => intros[id])
+    return { kind: 'intro', ...intro, index: games.indexOf(script[state.cursor]) + 1, of: games.length, ready: Object.keys(state.intro) }
+  }
   return mod.tv(state.step, ctxOf(state, NO_RANDOM))
 }
 

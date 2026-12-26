@@ -10,6 +10,7 @@ export const WIRE = {
   screen: 'screen',
   input: 'input',
   media: 'media',
+  got: 'got',
   remote: 'remote',
 } as const
 
@@ -50,7 +51,13 @@ export interface RemoteMsg {
   action: 'next' | 'pause'
 }
 
-// Binary messages use the `media` action.
+/** TV → phone: picture `n` arrived, and whether it was usable. */
+export interface GotMsg {
+  n: string
+  ok: boolean
+}
+
+// Binary messages use the `media` action. A phone names each picture `n`.
 // phone → TV: metadata { purpose: 'selfie' } or { purpose: 'step', id: <input id> }.
 // TV → phone: a player's join selfie, metadata { pid }.
-export type MediaMeta = { purpose: 'selfie' } | { purpose: 'step'; id: string } | { pid: Pid }
+export type MediaMeta = { purpose: 'selfie'; n?: string } | { purpose: 'step'; id: string; n?: string } | { pid: Pid }

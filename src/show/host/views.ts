@@ -16,10 +16,14 @@ export interface TvModel {
   joinUrl: string
   local: boolean
   musicName: string | null
+  /** Opened with ?bots or ?test: shows the Skip game button. */
+  testing: boolean
 }
 
 export interface TvActions {
   start(): void
+  skipGame(): void
+  togglePause(): void
   newShow(): void
   toggleRemote(pid: Pid): void
   pickMusic(file: File): void
@@ -122,8 +126,6 @@ function lobby(m: TvModel, a: TvActions): HTMLElement {
   const named = s.order.filter((pid) => s.players[pid].name).length
   const start = el('button', { class: 'big', textContent: 'Start the show (Space)', disabled: named < 2 })
   start.onclick = a.start
-  const music = el('input', { type: 'file', accept: 'audio/*' })
-  music.onchange = () => music.files?.[0] && a.pickMusic(music.files[0])
   const photos = el('input', { type: 'file' })
   photos.webkitdirectory = true
   photos.onchange = () => a.pickPhotos([...(photos.files ?? [])])
@@ -139,10 +141,6 @@ function lobby(m: TvModel, a: TvActions): HTMLElement {
       el('div', { class: 'controls' }, [
         start,
         el('label', {}, [
-          `Music for Freeze, Comrade! ${m.musicName ? `(${m.musicName})` : '(none: a plain beat will play)'} `,
-          music,
-        ]),
-        el('label', {}, [
           `Quiz pictures (${loaded ? `${loaded} of ${PICTURE_IDS.length} loaded` : 'none: Meet the Furniture is skipped'}) `,
           photos,
         ]),
@@ -154,6 +152,17 @@ function lobby(m: TvModel, a: TvActions): HTMLElement {
 }
 
 // --- rounds ------------------------------------------------------------
+
+function introView(s: ShowState, v: Kind<'intro'>): HTMLElement {
+  return el('div', { class: 'stage intro' }, [
+    el('h2', { textContent: `Game ${v.index} of ${v.of}` }),
+    el('h1', { textContent: v.title }),
+    el('ul', {}, v.rules.map((rule) => el('li', { textContent: rule }))),
+    el('p', { class: 'note', textContent: v.drinks }),
+    el('p', { textContent: 'Tap Ready on your phone. The game starts when everyone is ready.' }),
+    roster(s, v.ready),
+  ])
+}
 
 function question(s: ShowState, v: Kind<'question'>): HTMLElement {
   const pictureId = v.picture ?? v.reveal?.picture
@@ -377,6 +386,9 @@ export function renderTv(root: HTMLElement, m: TvModel, a: TvActions): void {
     case 'done':
       body = doneView(s, a)
       break
+    case 'intro':
+      body = introView(s, v)
+      break
     case 'question':
       body = question(s, v)
       break
@@ -410,6 +422,17 @@ export function renderTv(root: HTMLElement, m: TvModel, a: TvActions): void {
   }
 
   const drinkers = drinkersOf(v)
+  const tool = (textContent: string, run: () => void) => {
+    const b = el('button', { textContent })
+    b.onclick = () => {
+      b.blur() // or the next Space would press it again
+      run()
+    }
+    return b
+  }
+  const tools = [tool('Pause (P)', a.togglePause), ...(m.testing ? [tool('Skip game (S)', a.skipGame)] : [])]
+  const pausedCover = el('div', { class: 'paused', textContent: 'Paused. Press P or click to continue.' })
+  pausedCover.onclick = a.togglePause
   const hideScores = v.kind === 'ceremony' || v.kind === 'done'
   root.replaceChildren(
     el('div', { class: 'timer' }, [el('div', { id: 'yv-timer' })]),
@@ -426,7 +449,8 @@ export function renderTv(root: HTMLElement, m: TvModel, a: TvActions): void {
             ),
           ),
         ]),
-    ...(s.paused ? [el('div', { class: 'paused', textContent: 'Paused. Press P to continue.' })] : []),
+    ...(v.kind !== 'done' ? [el('div', { class: 'tools' }, tools)] : []),
+    ...(s.paused ? [pausedCover] : []),
   )
 }
 

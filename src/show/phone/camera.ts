@@ -28,8 +28,18 @@ export function takePhoto(): Promise<File | null> {
     input.type = 'file'
     input.accept = 'image/*'
     input.setAttribute('capture', 'user')
-    input.onchange = () => resolve(input.files?.[0] ?? null)
-    input.oncancel = () => resolve(null)
+    // It must sit in the page: iPhones may drop a loose input, and the
+    // photo with it, while the camera is open.
+    input.hidden = true
+    input.className = 'camera-input'
+    for (const old of document.querySelectorAll('.camera-input')) old.remove()
+    document.body.append(input)
+    const finish = (file: File | null) => {
+      input.remove()
+      resolve(file)
+    }
+    input.onchange = () => finish(input.files?.[0] ?? null)
+    input.oncancel = () => finish(null)
     input.click()
   })
 }
