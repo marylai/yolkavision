@@ -4,6 +4,7 @@ import { botInput } from '../bots'
 import { newShow, reduce, screenFor, tvView, type ShowEvent, type ShowState } from '../engine'
 import type { PhoneInput, Pid } from '../types'
 import { showRoom, WIRE, type GotMsg, type HiMsg, type MediaMeta, type ProfileMsg, type RemoteMsg, type ScreenMsg } from '../wire'
+import { celebrate, partyOf, startFestive } from './festive'
 import { mediaBytes, putMedia } from './media'
 import { addPhotos, loadPack, loadPhotos, packWaits, photoIds, takeKey } from './photos'
 import { playMusic, setMusicFile, stopMusic } from './music'
@@ -17,6 +18,7 @@ const ROOM_KEY = 'yv-show-room'
 
 export function startShowHost(): void {
   takeKey()
+  startFestive()
   const app = document.getElementById('app')!
   app.className = 'show-host'
   // Browsers block sound until the first click, and the show plays music.
@@ -62,6 +64,7 @@ function run(app: HTMLElement): void {
   loadPhotos()
   let lastDrawn = ''
   let stageTotal = 1
+  let party = partyOf(tvView(state))
 
   // --- talking to phones -------------------------------------------------
 
@@ -120,6 +123,10 @@ function run(app: HTMLElement): void {
     const view = tvView(state)
     const sig = signature({ view, paused: state.paused, players: state.players, delegations: state.delegations, remote: state.remotePid, musicName, pack, photos: state.photos })
     const ms = msLeftOf(view)
+    // Once, when the winner appears; a reload of the page does not repeat it.
+    const now = partyOf(view)
+    if (now && !party) celebrate(now)
+    party = now
     if (sig !== lastDrawn) {
       lastDrawn = sig
       stageTotal = Math.max(1, ms ?? 1)

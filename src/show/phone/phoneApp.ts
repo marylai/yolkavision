@@ -1,5 +1,6 @@
 import { joinNet } from '../../net'
 import { el, makeId } from '../../util'
+import { airhorn, tap } from '../sound'
 import type { PhoneInput, PhoneScreen, Pid } from '../types'
 import { showRoom, WIRE, type GotMsg, type HiMsg, type MediaMeta, type ProfileMsg, type RemoteMsg, type ScreenMsg } from '../wire'
 import { shrink, takePhoto } from './camera'
@@ -113,6 +114,18 @@ export function startShowPhone(code: string): void {
     if ('wakeLock' in navigator && document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(() => {})
   }
   document.addEventListener('click', keepAwake)
+
+  // Every button clicks softly; Ready honks. The tapping race makes its own sound.
+  document.addEventListener(
+    'click',
+    (e) => {
+      const button = e.target instanceof Element ? e.target.closest('button') : null
+      if (!button || button.disabled || button.classList.contains('tap-pad')) return
+      if (button.dataset.sound === 'horn') airhorn()
+      else tap()
+    },
+    true,
+  )
 
   // --- drawing the screen ------------------------------------------------
 
@@ -312,6 +325,7 @@ export function startShowPhone(code: string): void {
         ...(o.pid ? [faceImg(o.pid)] : []),
         el('span', { textContent: o.label }),
       ])
+      if (o.id === 'ready' && s.id.startsWith('intro:')) b.dataset.sound = 'horn'
       b.onclick = () => {
         toTv.input({ kind: 'choice', id: s.id, option: o.id })
         // Show the tap at once; the TV confirms a moment later.
@@ -443,6 +457,7 @@ export function startShowPhone(code: string): void {
     // pointerdown counts every finger and does not wait for the release.
     pad.onpointerdown = (e) => {
       e.preventDefault()
+      if (tapped.count < s.taps) tap(1 + tapped.count / s.taps) // climbs as the button fills
       tapped.count++
       paint()
       if (tapped.count === s.taps) report()

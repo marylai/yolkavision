@@ -681,3 +681,11 @@ button.wide {
   font-size: 0.7em;
   opacity: 0.7;
 }
+
+/* Snow, lights and fireworks: behind the show, never in the way of a click. */
+.festive {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
