@@ -5,7 +5,7 @@ import { newShow, reduce, screenFor, tvView, type ShowEvent, type ShowState } fr
 import type { PhoneInput, Pid } from '../types'
 import { showRoom, WIRE, type GotMsg, type HiMsg, type MediaMeta, type ProfileMsg, type RemoteMsg, type ScreenMsg } from '../wire'
 import { mediaBytes, putMedia } from './media'
-import { addPhotos, loadPhotos, photoIds } from './photos'
+import { addPhotos, loadPack, loadPhotos, packWaits, photoIds, takeKey } from './photos'
 import { playMusic, setMusicFile, stopMusic } from './music'
 import { clearShow, loadShow, saveShow } from './store'
 import { msLeftOf, renderTv, setTimer, type TvActions } from './views'
@@ -16,6 +16,7 @@ import { msLeftOf, renderTv, setTimer, type TvActions } from './views'
 const ROOM_KEY = 'yv-show-room'
 
 export function startShowHost(): void {
+  takeKey()
   const app = document.getElementById('app')!
   app.className = 'show-host'
   // Browsers block sound until the first click, and the show plays music.
@@ -55,6 +56,7 @@ function run(app: HTMLElement): void {
   const bots = new Set<Pid>()
   const botRng = Math.random
   let musicName: string | null = null
+  let pack: 'idle' | 'loading' | 'failed' = 'idle'
   const query = new URLSearchParams(location.search)
   const testing = query.has('bots') || query.has('test')
   loadPhotos()
@@ -116,12 +118,12 @@ function run(app: HTMLElement): void {
 
   function draw(): void {
     const view = tvView(state)
-    const sig = signature({ view, paused: state.paused, players: state.players, delegations: state.delegations, remote: state.remotePid, musicName, photos: state.photos })
+    const sig = signature({ view, paused: state.paused, players: state.players, delegations: state.delegations, remote: state.remotePid, musicName, pack, photos: state.photos })
     const ms = msLeftOf(view)
     if (sig !== lastDrawn) {
       lastDrawn = sig
       stageTotal = Math.max(1, ms ?? 1)
-      renderTv(app, { state, view, joinUrl: joinUrl(location.href, room!), local, musicName, testing }, actions)
+      renderTv(app, { state, view, joinUrl: joinUrl(location.href, room!), local, musicName, testing, pack }, actions)
       if (view.kind === 'freeze' && view.stage === 'dance' && !state.paused) playMusic()
       else stopMusic()
     }
@@ -136,7 +138,8 @@ function run(app: HTMLElement): void {
       if (state.phase === 'playing' && !confirm('End this show and start a new one?')) return
       clearShow()
       sessionStorage.removeItem(ROOM_KEY)
-      location.href = location.pathname
+      // Same address, so ?test stays on.
+      location.reload()
     },
     toggleRemote: (pid) => dispatch({ type: 'remote', pid: state.remotePid === pid ? null : pid }),
     pickMusic(file) {
@@ -150,6 +153,15 @@ function run(app: HTMLElement): void {
   }
 
   dispatch({ type: 'photos', ids: photoIds() })
+  if (packWaits()) {
+    pack = 'loading'
+    loadPack()
+      .then(() => (pack = 'idle'), () => (pack = 'failed'))
+      .then(() => {
+        dispatch({ type: 'photos', ids: photoIds() })
+        draw()
+      })
+  }
 
   function next(): void {
     dispatch(state.phase === 'lobby' ? { type: 'start' } : { type: 'skip' })

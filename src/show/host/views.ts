@@ -18,6 +18,8 @@ export interface TvModel {
   musicName: string | null
   /** Opened with ?bots or ?test: shows the Skip game button. */
   testing: boolean
+  /** The locked quiz pictures from the site. */
+  pack: 'idle' | 'loading' | 'failed'
 }
 
 export interface TvActions {
@@ -130,6 +132,14 @@ function lobby(m: TvModel, a: TvActions): HTMLElement {
   photos.webkitdirectory = true
   photos.onchange = () => a.pickPhotos([...(photos.files ?? [])])
   const loaded = s.photos?.length ?? 0
+  const pictures =
+    m.pack === 'loading'
+      ? 'loading…'
+      : loaded
+        ? `${loaded} of ${PICTURE_IDS.length} loaded`
+        : m.pack === 'failed'
+          ? 'could not load, pick the show-photos folder'
+          : 'none: Meet the Furniture is skipped'
   const fresh = el('button', { class: 'quiet', textContent: 'New show' })
   fresh.onclick = a.newShow
 
@@ -142,7 +152,7 @@ function lobby(m: TvModel, a: TvActions): HTMLElement {
         start,
         ...(named < 2 ? [el('p', { class: 'note', textContent: `The show starts with 2 or more players who typed their name. Now: ${named}.` })] : []),
         el('label', {}, [
-          `Quiz pictures (${loaded ? `${loaded} of ${PICTURE_IDS.length} loaded` : 'none: Meet the Furniture is skipped'}) `,
+          `Quiz pictures (${pictures}) `,
           photos,
         ]),
         el('p', { class: 'hint', textContent: 'Click a player to hand them the remote. Space: next. P: pause.' }),
